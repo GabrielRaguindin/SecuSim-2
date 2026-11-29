@@ -82,6 +82,10 @@ Delivered in smaller patches, like 2.4.
 * **Phone toolbar fix:** the toolbar groups now wrap and are limited to the width of the canvas, so Undo and Redo are no longer cut off at 390px or 412px.
 * Covered by `e2e/toolbar.spec.js`. See `docs/toolbar.md`.
 
+**End-to-end coverage. (Implemented)**
+* The browser flows that had only been checked in development (pan and zoom, the device editor and link popover, packets, custom scenarios, all three scenarios built through the UI, and the PDF download) are now `e2e/` specs. See `docs/e2e-testing.md`.
+* Found along the way, to fix in a later small patch: deleting the only saved result offers no Undo, and on a phone a new device can land under the zoom buttons.
+
 **2.5.4: Simulator and keyboard pass. (Planned)**
 * A pass over the simulator and keyboard use, split from 2.5.3 to keep the patches small.
 
