@@ -1,9 +1,9 @@
 # SecuSim 2.0: Project Structure
 
-> **Generated:** from the repository as uploaded after Patch 2.5.2 and the Playwright integration, plus Patch 2.5.3. **Measured on the working tree [V]:** 124 files (not counting `package-lock.json`), about 8575 lines of source and styles, about 3048 lines of unit tests and about 83 lines of end-to-end tests.
+> **Generated:** from the repository as uploaded after Patch 2.5.2 and the Playwright integration, plus Patches 2.5.3 and the end-to-end coverage. **Measured on the working tree [V]:** 132 files (not counting `package-lock.json`), about 8575 lines of source and styles, about 3048 lines of unit tests and about 1241 lines of end-to-end tests and their helpers.
 > **Evidence tags:** **[V]** verified by running it · **[R]** verified by reading the code · **[U]** unverified.
 > Not written to GitHub by the assistant (it has no repository connection). Each patch is applied to the repository by the project owner.
-> The tree was checked against the uploaded repository (`SecuSim-2-master`): it matched the previous listing exactly, apart from `package-lock.json`. The two files added by Patch 2.5.3 are `docs/toolbar.md` and `e2e/toolbar.spec.js`. `git ls-files` remains the authority.
+> The tree was checked against the uploaded repository (`SecuSim-2-master`): it matched the previous listing exactly, apart from `package-lock.json`. Files added since are `docs/toolbar.md` and the `e2e/` files below. `git ls-files` remains the authority.
 
 ## Stack [R]
 
@@ -96,6 +96,14 @@ docs/recommendation.md
 docs/switch.md
 docs/toolbar.md
 docs/transit-filtering.md
+e2e/canvas.spec.js
+e2e/custom-scenarios.spec.js
+e2e/editor.spec.js
+e2e/fixtures.js
+e2e/helpers.js
+e2e/packets.spec.js
+e2e/results.spec.js
+e2e/scenarios.spec.js
 e2e/smoke.spec.js
 e2e/toolbar.spec.js
 jsconfig.json
@@ -184,6 +192,6 @@ tests/view.test.js
 
 - **Unit tests [V]:** `npm test` runs **238** tests, all passing when last measured (at Patch 2.5.2).
   - Covered: graph helpers, the pan and zoom maths, renaming, the editor's policy counts, where overlays sit, first-use hints, IP validation and classes, cabling, spring maths, the reducer and history, every built-in scenario (reference solutions plus a regression for each 1.x bug), custom scenarios, the Layer 1 hub rule, the Switch, packet tracing (routes, hub copies, broadcast storms, filtering on the way, ping replies, with seeded randomized checks against independent statements of the rules), storage (with a fake store), diagram layouts, PDF text.
-- **End-to-end tests [V, reported by the owner]:** `npm run test:e2e` runs the smoke tests (home to sandbox, add a device, scenario brief opens) and, since Patch 2.5.3, the toolbar tests (`e2e/toolbar.spec.js`, 7 tests) in each configured browser project. They pass against the production build on the owner's machine, and the GitHub Actions workflow ran green on its first push. See `docs/e2e-testing.md`.
+- **End-to-end tests [V in the development environment]:** `npm run test:e2e` runs 8 spec files, 69 tests per browser project (138 with the two projects; one is a `test.fixme` for a known issue): smoke, toolbar, canvas (pan, zoom, fit, pinch), editor and link popover, packets, the three built-in scenarios built through the UI, custom scenarios, and the Results page with the PDF download. Shared steps are in `e2e/helpers.js` and `e2e/fixtures.js`. 136 passed and 2 were skipped, and each spec was repeated three times. The smoke tests and the hardened config pass on the owner's machine and on GitHub [V, reported by the owner]; the newer specs have not been run there [U]. See `docs/e2e-testing.md`.
 - **Hardening [V, reported by the owner]:** a hardened `playwright.config.js` and workflow, and a `data-ready` hydration marker on `Workbench` that the smoke test waits for, are applied and working on the owner's machine.
-- **Not covered by tests in the repository [U]:** components and flows beyond the smoke tests. Pan and zoom, the device editor, the link popover, packets, custom scenarios, the three built-in scenarios built through the UI, and the PDF download were exercised in a headless Chromium harness during development (see `progress.md`), but that harness is not shipped.
+- **Not covered by tests in the repository [U]:** the Library (save and reopen a topology), the simulator's timeout, keyboard-only use of the whole app, the look of the PDF, Firefox and WebKit, and real devices. See `docs/e2e-testing.md`.

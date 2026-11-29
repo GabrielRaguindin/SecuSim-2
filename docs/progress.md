@@ -24,7 +24,7 @@
 | 2.5.1 Device editor, link popover, action bar, hints, rename; sidebar cleared | COMPLETED | Unit tests [V]; 78 browser checks, including all three built-in scenarios completed through the new editor and a packet flow [V]; touch double-tap on an emulated phone [V] |
 | 2.5.2 Pan and zoom, fit, a hideable side panel, compact clock in timed scenarios | COMPLETED | Unit tests [V]; 66 browser checks against the real built app, including all three scenarios built on the new canvas and a real two-finger pinch [V]; lint and production build clean [V] |
 | 2.5.3 Toolbar captions, phone toolbar no longer cut off | COMPLETED | Lint clean, production build, 238 unit tests and the new e2e spec run 42 times (7 tests x 2 projects x 3 repeats), all passed in the development environment [V]; the new spec fails against the code from before the patch [V]; **not yet run on the owner's machine or on GitHub [U]** |
-| **Playwright end-to-end tests in the repository** | **IN PROGRESS** (smoke level done) | `@playwright/test` is installed and `playwright.config.js` and `e2e/smoke.spec.js` are in the repo. The three smoke tests (home to sandbox, add a device, scenario brief opens) **pass against the production build on the project owner's machine, and the GitHub Actions workflow ran green on its first push** [V, reported by the owner]. The larger flows are **not yet in the repository** (see below) |
+| **Playwright end-to-end tests in the repository** | **COMPLETED** (the six development flows are ported) | 8 spec files, 69 tests per browser project (138 with the two projects): smoke, toolbar, canvas, editor and link popover, packets, the three built-in scenarios built through the UI, custom scenarios, and the Results page with a real PDF download. In the development environment, against a clean install of the repository, 136 ran and passed, 2 are skipped as a known issue, and each spec was also repeated three times [V]. Three behaviours were broken on purpose and the matching specs failed [V]. The smoke tests and the hardened config pass on the owner's machine and on GitHub [V, reported by the owner]; **the new specs have not been run there [U]** |
 | Results page, PDF export | IN PROGRESS | List, expand and delete verified [V]. **PDF download not exercised** (jsPDF was stubbed in the harness); text sanitiser tested [V] |
 | Learn pages and packet demo | COMPLETED | Rendered and the packet animation ran [V] |
 | Design system, light and dark, phone layout | COMPLETED | Screenshots reviewed for every page [V] |
@@ -45,7 +45,7 @@ End-to-end tests now live in the repository, separate from the unit tests (see `
 - `npm run test:e2e` runs the browser tests. `npm test` is unchanged.
 - The config was hardened (explicit timeouts, reduced motion, `127.0.0.1`, retained traces, a separate CI build step, `timeout-minutes` and `concurrency` in the workflow) and `Workbench` gets a `data-ready` hydration marker that the smoke tests wait for. **Applied and working on the owner's machine [V, reported by the owner].**
 
-**Working rule from here on:** a patch that changes what a user sees or does adds or updates an `e2e/` spec for it, and `npm run test:e2e` joins lint, the production build and `npm test` in the gate before the patch is called delivered. The older browser scripts used during development (pan, zoom, editor, all three scenarios, the two-finger pinch) were sandbox-specific and are **not** in the repository. Until they are ported, those flows count as verified in development only, not as protected by the repository's tests.
+**Working rule from here on:** a patch that changes what a user sees or does adds or updates an `e2e/` spec for it, and `npm run test:e2e` joins lint, the production build and `npm test` in the gate before the patch is called delivered. The flows that used to be verified in development only (pan, zoom, the editor, the link popover, packets, custom scenarios, all three scenarios, the PDF download) are now specs in `e2e/`. See `docs/e2e-testing.md` for what each spec covers and what is still not protected.
 
 ## Not verified
 
@@ -53,7 +53,14 @@ End-to-end tests now live in the repository, separate from the unit tests (see `
 2. **Real touch hardware** [U]: touch was emulated.
 3. **PDF output** [U], as above.
 4. **Hydration in a real browser** [U]: geometry is rounded to avoid mismatches. The production build prerendered every page without errors, which covers server rendering.
-5. **Flows beyond the smoke and toolbar specs** [U]: no e2e spec yet covers pan and zoom, the device editor, the link popover, packets, custom scenarios, or building the three scenarios.
+5. **Not covered by any e2e spec yet** [U]: the Library (save and reopen a topology), the simulator's timeout, keyboard-only use of the whole app, the look of the PDF, and Firefox and WebKit.
+
+## End-to-end coverage is delivered
+
+The six flows listed as development-only are now in `e2e/` (see `docs/e2e-testing.md`). Writing them found two real problems, neither fixed here because the patch changes tests only:
+
+1. **Deleting the only saved result offers no Undo** (the empty view has no toast area). Marked `test.fixme` in `results.spec.js`.
+2. **On a phone-sized canvas a new device can land under the zoom buttons.** The specs link from the keyboard to avoid it.
 
 ## Patch 2.5.3 is delivered
 
@@ -79,8 +86,9 @@ None waiting. The 2.0 sign-off decisions were confirmed by the project owner and
 
 | Priority | Action |
 |---|---|
-| P1 | Port the development browser flows into `e2e/` as specs: pan and zoom, the device editor, the link popover, packets, and all three scenarios built through the UI |
-| P1 | Add Firefox and WebKit projects to `playwright.config.js` and run the suite on them |
+| P1 | Run `npm run test:e2e` on the owner's machine and on GitHub with the new specs, and fix anything that differs from the development environment |
+| P1 | Add Firefox and WebKit projects to `playwright.config.js` and run the suite on them (the pinch specs are Chromium-only) |
+| P2 | Fix the two problems the e2e specs found (Undo after deleting the only result, new devices under the zoom buttons on a phone), then remove the `test.fixme` |
 | P1 | Test on a real phone; download a PDF and open it |
 | P1 | Screen-reader pass on the canvas, the device editor, the link popover and sheets |
 | P2 | Deploy (nothing server-side is needed, so any static or Node host works) and set `NEXT_PUBLIC_SITE_URL` |
