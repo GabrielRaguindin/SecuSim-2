@@ -182,3 +182,48 @@ test('saved networks lose addresses a device can’t have, and keep the rest', (
   ] });
   assert.deepEqual(doc.nodes.map((n) => n.ip), ['', '192.168.1.20']);
 });
+
+test('new PCs start with one port and only PCs receive PC hardware settings', () => {
+  let s = networkReducer(createState(), { type: 'add', nodeType: 'pc', x: 0, y: 0 });
+  assert.deepEqual({ hardware: s.doc.nodes[0].hardware, portCount: s.doc.nodes[0].portCount, ipForwarding: s.doc.nodes[0].ipForwarding }, { hardware: 'default', portCount: 1, ipForwarding: false });
+  s = networkReducer(s, { type: 'add', nodeType: 'router', x: 1, y: 1 });
+  const routerId = s.doc.nodes[1].id;
+  const unchanged = run(s, { type: 'setPcHardware', id: routerId, hardware: 'nic', portCount: 6 }, { type: 'setPcForwarding', id: routerId, enabled: true });
+  assert.equal(unchanged, s);
+  assert.equal('hardware' in unchanged.doc.nodes[1], false);
+});
+
+test('PC port capacity gates links; upgrades are immediate and reductions with live links are blocked', () => {
+  let s = networkReducer(createState(), { type: 'add', nodeType: 'pc', x: 0, y: 0 });
+  const pc = s.doc.nodes[0].id;
+  for (let i = 0; i < 3; i += 1) s = networkReducer(s, { type: 'add', nodeType: 'server', x: i + 1, y: 1 });
+  const [a, b, c] = s.doc.nodes.slice(1).map((n) => n.id);
+  s = run(s, { type: 'connect', a: pc, b: a });
+  assert.match(canConnect(s.doc, pc, b).reason, /used all 1 physical port/);
+  s = run(s, { type: 'setPcHardware', id: pc, hardware: 'ethernet-usb' });
+  s = run(s, { type: 'connect', a: pc, b: b });
+  assert.equal(s.doc.edges.length, 2);
+  assert.equal(run(s, { type: 'setPcHardware', id: pc, hardware: 'default' }), s, 'cannot reduce below two connected links');
+  s = run(s, { type: 'setPcHardware', id: pc, hardware: 'nic', portCount: 3 }, { type: 'connect', a: pc, b: c });
+  assert.equal(s.doc.nodes.find((n) => n.id === pc).portCount, 3);
+  assert.equal(s.doc.edges.length, 3);
+  assert.equal(run(s, { type: 'setPcHardware', id: pc, hardware: 'ethernet-usb' }), s, 'cannot reduce from three active links to two');
+  const undone = run(s, { type: 'undo' });
+  assert.equal(undone.doc.edges.length, 2);
+  assert.equal(undone.doc.nodes.find((n) => n.id === pc).portCount, 3);
+});
+
+test('legacy saved PCs with multiple links are migrated without losing their connections', () => {
+  const migrated = normalizeDoc({
+    nodes: [
+      { id: 'n1', type: 'pc', name: 'PC 1', x: 0, y: 0 },
+      { id: 'n2', type: 'server', name: 'Server 1', x: 1, y: 1 },
+      { id: 'n3', type: 'server', name: 'Server 2', x: 2, y: 2 },
+    ],
+    edges: [{ a: 'n1', b: 'n2' }, { a: 'n1', b: 'n3' }],
+  });
+  assert.equal(migrated.edges.length, 2);
+  assert.equal(migrated.nodes[0].hardware, 'ethernet-usb');
+  assert.equal(migrated.nodes[0].portCount, 2);
+  assert.equal(migrated.nodes[0].ipForwarding, false);
+});

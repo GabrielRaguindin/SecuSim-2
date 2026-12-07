@@ -83,7 +83,7 @@ export default function AddressingPage() {
         <ul className="sx-controls" aria-label="Which devices have an address">
           {DEVICE_ORDER.map((t) => (
             <li key={t} className="sx-controls__item">
-              <h3 className="sx-callout sx-controls__name">{DEVICE_TYPES[t].label}{canHaveIp(t) ? '' : ', no address'}</h3>
+              <h3 className="sx-callout sx-controls__name">{DEVICE_TYPES[t].label}</h3>
               <p className="sx-callout sx-muted">{WHO[t]}</p>
             </li>
           ))}

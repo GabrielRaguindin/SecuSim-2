@@ -9,6 +9,10 @@ function place(types) {
   types.forEach((t, i) => {
     ids.push(`n${s.doc.seq}`);
     s = apply(s, { type: 'add', nodeType: t, x: 120 + (i % 6) * 110, y: 120 + Math.floor(i / 6) * 110 });
+    if (t === 'pc') {
+      s = apply(s, { type: 'setPcHardware', id: ids[ids.length - 1], hardware: 'nic', portCount: 6 });
+      s = apply(s, { type: 'setPcForwarding', id: ids[ids.length - 1], enabled: true });
+    }
   });
   return { s, ids };
 }

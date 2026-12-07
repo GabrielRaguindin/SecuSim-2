@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadResults, saveResult, deleteResult, restoreResult, listTopologies, saveTopology, loadTopology, deleteTopology, topologyExists, RESULT_TTL_MS, MAX_NAME_LENGTH, cleanName, readJSON } from '../lib/storage.js';
 import { fakeStore, addNodes } from './helpers.js';
-import { createState } from '../lib/networkReducer.js';
+import { createState, networkReducer } from '../lib/networkReducer.js';
 
 const sample = (over = {}) => ({ scenarioId: 'voip-mesh', scenarioTitle: 'VoIP', scenarioNumber: 3, passed: true, met: 7, total: 7, checks: [], secondsUsed: 100, timeLimit: 360, finishedBy: 'manual', ...over });
 
@@ -63,4 +63,17 @@ test('topologies: names are validated and saving again replaces', () => {
   assert.equal(deleteTopology('Lab', store), true);
   assert.equal(deleteTopology('Lab', store), false);
   assert.deepEqual(listTopologies(store), []);
+});
+
+test('topology storage preserves PC hardware, physical ports and IP forwarding', () => {
+  const store = fakeStore();
+  const { state, ids } = addNodes(createState(), ['pc', 'pc']);
+  const configured = networkReducer(state, { type: 'setPcHardware', id: ids[0], hardware: 'nic', portCount: 4 });
+  const forwarding = networkReducer(configured, { type: 'setPcForwarding', id: ids[0], enabled: false });
+  assert.deepEqual(saveTopology('PC hardware', forwarding.doc, store), { ok: true, name: 'PC hardware' });
+  const loaded = loadTopology('PC hardware', store);
+  const pc = loaded.nodes.find((node) => node.id === ids[0]);
+  assert.equal(pc.hardware, 'nic');
+  assert.equal(pc.portCount, 4);
+  assert.equal(pc.ipForwarding, false);
 });

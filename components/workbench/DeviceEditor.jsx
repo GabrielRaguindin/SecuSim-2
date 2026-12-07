@@ -221,6 +221,47 @@ function PolicyAccordion({ doc, ids, dispatch, disabled }) {
   );
 }
 
+/** PC-only physical hardware and transit-forwarding controls. */
+function PcHardwareSection({ node, doc, dispatch, disabled }) {
+  const used = doc.edges.filter((edge) => edge.a === node.id || edge.b === node.id).length;
+  const hardware = node.hardware ?? 'default';
+  const portCount = node.portCount ?? 1;
+  const changeHardware = (next) => {
+    dispatch({ type: 'setPcHardware', id: node.id, hardware: next, portCount: next === 'nic' ? 3 : undefined });
+  };
+
+  return (
+    <section className="sx-editor__section" aria-label="PC hardware">
+      <h3 className="sx-field__label">Hardware / physical ports</h3>
+      <div className="sx-pc-hardware">
+        <label className="sx-field__label" htmlFor={`pc-hardware-${node.id}`}>Network adapter</label>
+        <select id={`pc-hardware-${node.id}`} className="sx-input" value={hardware} disabled={disabled} onChange={(event) => changeHardware(event.target.value)}>
+          <option value="default" disabled={used > 1}>Default PC — 1 port</option>
+          <option value="ethernet-usb" disabled={used > 2}>Ethernet-to-USB — 2 ports</option>
+          <option value="nic">Additional NIC — 3–6 ports</option>
+        </select>
+        {hardware === 'nic' && (
+          <>
+            <label className="sx-field__label" htmlFor={`pc-ports-${node.id}`}>NIC port count</label>
+            <select id={`pc-ports-${node.id}`} className="sx-input" value={portCount} disabled={disabled} onChange={(event) => dispatch({ type: 'setPcHardware', id: node.id, hardware: 'nic', portCount: Number(event.target.value) })}>
+              {[3, 4, 5, 6].map((count) => <option key={count} value={count} disabled={used > count}>{count} ports</option>)}
+            </select>
+          </>
+        )}
+        <p className="sx-caption">{used} of {portCount} physical {portCount === 1 ? 'port is' : 'ports are'} in use.</p>
+        {used > 1 && <p className="sx-caption">To reduce port capacity, remove the extra links first. Existing connections are never disconnected automatically.</p>}
+      </div>
+      <div className="sx-policy">
+        <div>
+          <p className="sx-callout">IP Forwarding</p>
+          <p className="sx-caption">Allow this PC to forward packets addressed to other devices when it is between the sender and receiver.</p>
+        </div>
+        <Switch checked={node.ipForwarding === true} label="IP Forwarding" disabled={disabled} onChange={(enabled) => dispatch({ type: 'setPcForwarding', id: node.id, enabled })} />
+      </div>
+    </section>
+  );
+}
+
 /**
  * Everything about one device, or the policies of several, in one place:
  * a name, an address and four collapsible categories of policies.
@@ -255,6 +296,7 @@ export default function DeviceEditor({ open, ids, token = 0, doc, dispatch, disa
   return (
     <Sheet open={open && nodes.length > 0} onClose={onClose} title={title} header={header}>
       <div className="sx-editor">
+        {single?.type === 'pc' && <PcHardwareSection node={single} doc={doc} dispatch={dispatch} disabled={disabled} />}
         {single && canHaveIp(single.type) && <AddressRow key={`address:${token}:${single.id}`} node={single} doc={doc} dispatch={dispatch} disabled={disabled} />}
         {holders.length > 0 ? <PolicyAccordion key={`policies:${token}:${ids.join(',')}`} doc={doc} ids={ids} dispatch={dispatch} disabled={disabled} /> : <Layer1Note />}
       </div>

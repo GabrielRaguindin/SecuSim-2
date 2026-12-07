@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js';
 import {
-  addDevices, assignIps, enablePolicies, enablePoliciesOnSelection, link, selectTool,
+  addDevices, assignIps, configurePcHardware, enablePolicies, enablePoliciesOnSelection, link, selectTool,
 } from './helpers.js';
 
 // The three built-in scenarios, each built through the interface the way a learner would, then checked, finished and saved.
@@ -39,6 +39,7 @@ test.describe('built-in scenarios, built through the UI', () => {
     await startScenario(page, 'file-sharing');
     const pcs = names('PC', 8);
     await addDevices(page, Array(8).fill('PC'));
+    for (const pc of pcs) await configurePcHardware(page, pc, 'ethernet-usb');
     for (const [i, pc] of pcs.entries()) await link(page, pc, pcs[(i + 1) % 8], 'crossover');
     await selectTool(page);
     await assignIps(page, 'B');
@@ -73,6 +74,7 @@ test.describe('built-in scenarios, built through the UI', () => {
     const pcs = names('PC', 3);
     const all = ['Router 1', 'Server 1', 'Modem 1', ...pcs];
     await addDevices(page, ['Router', 'Server', 'Modem', ...Array(3).fill('PC')]);
+    for (const pc of pcs) await configurePcHardware(page, pc, 'nic', 5);
     for (let i = 0; i < all.length; i += 1) {
       for (let j = i + 1; j < all.length; j += 1) {
         const withModem = all[i] === 'Modem 1' || all[j] === 'Modem 1';

@@ -120,6 +120,15 @@ export async function editDevice(page, name) {
   await expect(page.getByRole('dialog', { name: `Edit ${name}` })).toBeVisible();
 }
 
+/** Configures a PC's physical adapter before building a multi-link topology. */
+export async function configurePcHardware(page, name, hardware, ports = 3) {
+  await editDevice(page, name);
+  const dialog = page.getByRole('dialog', { name: `Edit ${name}` });
+  await dialog.getByRole('combobox', { name: 'Network adapter' }).selectOption(hardware);
+  if (hardware === 'nic') await dialog.getByRole('combobox', { name: 'NIC port count' }).selectOption(String(ports));
+  await closeEditor(page);
+}
+
 /**
  * The links on the canvas. A link has no accessible role, so this one CSS selector is the only place a spec
  * depends on the canvas's markup. If a link ever gets a role or a test id, change it here.
