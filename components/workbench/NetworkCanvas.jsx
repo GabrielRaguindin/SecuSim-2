@@ -513,7 +513,7 @@ export default function NetworkCanvas({ doc, dispatch, selection, onSelect, tool
         {doc.nodes.map((node) => {
           const selected = selection.nodes.includes(node.id);
           const policyCount = (doc.policies[node.id] ?? []).length;
-          const label = [node.name, canHaveIp(node.type) ? node.ip || 'no IP address' : 'no IP address or policies (Layer 1)', policyCount ? `${policyCount} policies` : null, selected ? 'selected' : null]
+          const label = [node.name, canHaveIp(node.type) ? node.ip || 'no IP address' : 'no IP address or policies (Layer 1)', node.type === 'pc' ? `${node.portCount ?? 1} physical ports` : null, node.type === 'pc' && node.ipForwarding ? 'IP forwarding enabled' : null, policyCount ? `${policyCount} policies` : null, selected ? 'selected' : null]
             .filter(Boolean)
             .join(', ');
           return (
@@ -545,6 +545,12 @@ export default function NetworkCanvas({ doc, dispatch, selection, onSelect, tool
                   <g className="sx-node__badge" transform={`translate(${HALF - 2} ${-HALF + 2})`}>
                     <circle r="10" />
                     <text y="0.5" textAnchor="middle" dominantBaseline="central">{policyCount}</text>
+                  </g>
+                )}
+                {node.type === 'pc' && (
+                  <g className="sx-node__badge sx-node__badge--ports" transform={`translate(${HALF - 2} ${HALF - 2})`}>
+                    <circle r="10" />
+                    <text y="0.5" textAnchor="middle" dominantBaseline="central">{node.portCount ?? 1}</text>
                   </g>
                 )}
               </g>

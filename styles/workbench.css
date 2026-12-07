@@ -540,3 +540,10 @@
 .sx-minisession { position: absolute; z-index: 12; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px; border-radius: 999px; }
 .sx-minisession__time { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 1rem; }
 @media (max-width: 760px) { .sx-minisession { bottom: 112px; left: 10px; } }
+
+/* PC-only hardware controls and physical-port badge. */
+.sx-pc-hardware { display: grid; gap: 8px; }
+.sx-pc-hardware .sx-input { width: 100%; }
+.sx-editor .sx-policy { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.sx-node__badge--ports circle { fill: var(--surface); stroke: var(--accent); }
+.sx-node__badge--ports text { fill: var(--label); font: 700 10px var(--font); }

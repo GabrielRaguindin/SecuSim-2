@@ -293,3 +293,26 @@ test('property: a delivered packet always had a real route, the right cables and
   }
   assert.ok(delivered > 40 && blocked > 40, `the random networks exercise both outcomes (${delivered} delivered, ${blocked} blocked)`);
 });
+
+test('an intermediate PC blocks transit by default and forwards only when IP Forwarding is enabled', () => {
+  const n = net({ types: ['pc', 'pc', 'pc'], links: [[0, 1], [1, 2]], ips: ['192.168.1.1', '192.168.1.2', '192.168.1.3'] });
+  const disabled = run(n.state, { type: 'setPcForwarding', id: n.ids[1], enabled: false });
+  const blockedNetwork = { ...n, doc: disabled.doc, state: disabled };
+  let result = send(blockedNetwork, 0, 2);
+  assert.equal(result.ok, false);
+  assert.equal(result.failure.code, 'pc-forwarding-disabled');
+  assert.equal(result.failure.nodeId, n.ids[1]);
+  assert.match(result.failure.fix, /turn on IP Forwarding/i);
+
+  const enabled = run(disabled, { type: 'setPcForwarding', id: n.ids[1], enabled: true });
+  result = traceRoute(enabled.doc, n.ids[0], n.ids[2]);
+  assert.equal(result.ok, true);
+  assert.equal(result.status, 'answered');
+});
+
+test('source and destination PCs do not need IP Forwarding enabled', () => {
+  const n = net({ types: ['pc', 'pc'], links: [[0, 1]], ips: ['192.168.1.1', '192.168.1.2'] });
+  const disabled = run(n.state, { type: 'setPcForwarding', id: n.ids[0], enabled: false }, { type: 'setPcForwarding', id: n.ids[1], enabled: false });
+  const result = traceRoute(disabled.doc, n.ids[0], n.ids[1]);
+  assert.equal(result.ok, true);
+});

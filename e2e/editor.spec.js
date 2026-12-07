@@ -133,6 +133,53 @@ test.describe('device editor', () => {
     await expect(device(page, 'PC 1')).toHaveAttribute('aria-label', /1 policies/);
   });
 
+  test('PC-only hardware controls expand ports and are absent from non-PC editors', async ({ page }) => {
+    await addDevices(page, ['PC', 'Router']);
+    await editDevice(page, 'PC 1');
+    const hardware = editor(page).getByRole('combobox', { name: 'Network adapter' });
+    await expect(hardware).toHaveValue('default');
+    await expect(editor(page).getByRole('switch', { name: 'IP Forwarding' })).toHaveAttribute('aria-checked', 'false');
+    await hardware.selectOption('ethernet-usb');
+    await expect(editor(page)).toContainText('0 of 2 physical ports are in use.');
+    await editor(page).getByRole('switch', { name: 'IP Forwarding' }).click();
+    await expect(editor(page).getByRole('switch', { name: 'IP Forwarding' })).toHaveAttribute('aria-checked', 'true');
+    await editor(page).getByRole('combobox', { name: 'Network adapter' }).selectOption('nic');
+    const nicPorts = editor(page).getByRole('combobox', { name: 'NIC port count' });
+    await expect(nicPorts.locator('option')).toHaveCount(4);
+    await nicPorts.selectOption('4');
+    await closeEditor(page);
+    await expect(device(page, 'PC 1')).toHaveAttribute('aria-label', /4 physical ports/);
+
+    await editDevice(page, 'Router 1');
+    await expect(editor(page).getByRole('combobox', { name: 'Network adapter' })).toHaveCount(0);
+    await expect(editor(page).getByRole('switch', { name: 'IP Forwarding' })).toHaveCount(0);
+    await closeEditor(page);
+  });
+
+  test('PC links respect the selected physical port count and prevent unsafe reductions', async ({ page }) => {
+    await addDevices(page, ['PC', 'PC', 'PC']);
+
+    // A default PC has one physical port, so its second link is rejected.
+    await link(page, 'PC 1', 'PC 2', 'crossover');
+    await link(page, 'PC 1', 'PC 3', 'crossover');
+    await expect(page.getByRole('status').filter({ hasText: 'used all 1 physical port' })).toBeVisible();
+    await selectTool(page);
+
+    // Upgrade the adapter, then establish the second physical connection.
+    await editDevice(page, 'PC 1');
+    await editor(page).getByRole('combobox', { name: 'Network adapter' }).selectOption('ethernet-usb');
+    await closeEditor(page);
+    await link(page, 'PC 1', 'PC 3', 'crossover');
+    await selectTool(page);
+
+    // With both ports occupied, reducing to the one-port adapter must be unavailable.
+    await editDevice(page, 'PC 1');
+    const hardware = editor(page).getByRole('combobox', { name: 'Network adapter' });
+    await expect(hardware.locator('option[value="default"]')).toBeDisabled();
+    await closeEditor(page);
+    await expect(device(page, 'PC 1')).toHaveAttribute('aria-label', /2 physical ports/);
+  });
+
   test('a hub is a Layer 1 device: no address and no policies', async ({ page }) => {
     await addDevices(page, ['Hub']);
     await editDevice(page, 'Hub 1');

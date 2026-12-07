@@ -19,6 +19,11 @@ export function addNodes(state, types) {
   types.forEach((t, i) => {
     const before = s.doc.seq;
     s = networkReducer(s, { type: 'add', nodeType: t, x: 100 + i * 10, y: 100 + i * 10 });
+    // Legacy test fixtures model established multi-link PCs; new-device defaults are tested directly.
+    if (t === 'pc') {
+      s = networkReducer(s, { type: 'setPcHardware', id: `n${before}`, hardware: 'nic', portCount: 6 });
+      s = networkReducer(s, { type: 'setPcForwarding', id: `n${before}`, enabled: true });
+    }
     ids.push(`n${before}`);
   });
   return { state: s, ids };

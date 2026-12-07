@@ -6,6 +6,7 @@ import {
 // Sending a packet in the sandbox: delivered, answered, blocked with a reason and a fix, and the fix working.
 
 const panel = (page) => page.getByRole('region', { name: 'Send a packet' });
+const editor = (page) => page.getByRole('dialog');
 const result = (page, text) => panel(page).getByRole('status').filter({ hasText: text });
 
 async function send(page, kind = 'ping') {
@@ -83,6 +84,29 @@ test('a link with the wrong cable stops the packet, and changing the cable lets 
   await page.keyboard.press('Escape');
   await send(page);
   await expect(result(page, 'Answered in 1 hop each way')).toBeVisible();
+});
+
+test('an intermediate PC blocks transit until IP Forwarding is enabled', async ({ page }) => {
+  await addDevices(page, ['PC', 'PC', 'PC']);
+  await editDevice(page, 'PC 2');
+  await editor(page).getByRole('combobox', { name: 'Network adapter' }).selectOption('ethernet-usb');
+  await closeEditor(page);
+  await link(page, 'PC 1', 'PC 2', 'crossover');
+  await link(page, 'PC 2', 'PC 3', 'crossover');
+  await selectTool(page);
+  await assignIps(page, 'C');
+  await pickEnds(page, 'PC 1', 'PC 3');
+
+  await send(page);
+  const blocked = result(page, 'PC 2 dropped the transit packet');
+  await expect(blocked).toContainText('IP Forwarding is off');
+  await expect(blocked).toContainText('Turn on IP Forwarding for PC 2');
+
+  await editDevice(page, 'PC 2');
+  await editor(page).getByRole('switch', { name: 'IP Forwarding' }).click();
+  await closeEditor(page);
+  await send(page);
+  await expect(result(page, 'Answered in 2 hops each way')).toBeVisible();
 });
 
 test('a web request needs Allow web traffic on every device it crosses, and says which one is missing', async ({ page }) => {
